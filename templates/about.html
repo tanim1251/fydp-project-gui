@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>About — BeanGuard AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand">
+      <span class="brand-icon">🌿</span>
+      <span class="brand-name">BeanGuard <span class="brand-ai">AI</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="/#detect" class="nav-link">Detect</a>
+      <a href="/#diseases" class="nav-link">Diseases</a>
+      <a href="/#how-it-works" class="nav-link">How It Works</a>
+      <a href="/about" class="nav-link active">About</a>
+      <a href="https://github.com/tanim1251/Final-Year-Defense-Program" target="_blank" class="nav-btn">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<section class="about-hero">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Research Project</span>
+      <h1>About BeanGuard AI</h1>
+      <p>Bean Leaf Disease Detection & Explainability Using XAI — Final Year Defense Project</p>
+    </div>
+  </div>
+</section>
+
+<section class="about-content">
+  <div class="container about-grid">
+    <div class="about-card">
+      <h2>🎯 Project Overview</h2>
+      <p>BeanGuard AI is a deep learning system that automatically detects and classifies <strong>8 categories of bean leaf conditions</strong> — including bacterial, fungal, viral, nutritional, and pest-related diseases — with an accuracy of <strong>98.13%</strong>.</p>
+      <p>Unlike a black-box AI, this system uses <strong>Gradient-weighted Class Activation Mapping (Grad-CAM)</strong> to generate visual explanations showing <em>exactly where</em> the model looks on the leaf, making it trustworthy for farmers and agronomists.</p>
+    </div>
+
+    <div class="about-card">
+      <h2>📊 Model Performance</h2>
+      <div class="perf-table">
+        <div class="perf-row header"><span>Model</span><span>Accuracy</span><span>F1-Score</span><span>ROC-AUC</span></div>
+        <div class="perf-row"><span>MobileNetV2</span><span>93.25%</span><span>0.933</span><span>0.956</span></div>
+        <div class="perf-row"><span>ResNet50V2</span><span>95.50%</span><span>0.955</span><span>0.970</span></div>
+        <div class="perf-row best"><span>EfficientNetB5 ✅</span><span>98.13%</span><span>0.982</span><span>0.988</span></div>
+      </div>
+    </div>
+
+    <div class="about-card">
+      <h2>🛠️ Tech Stack</h2>
+      <div class="tech-tags">
+        <span class="tech-tag">Python 3.10</span>
+        <span class="tech-tag">TensorFlow 2.21</span>
+        <span class="tech-tag">Keras 3.x</span>
+        <span class="tech-tag">EfficientNetB5</span>
+        <span class="tech-tag">Grad-CAM</span>
+        <span class="tech-tag">Flask</span>
+        <span class="tech-tag">OpenCV</span>
+        <span class="tech-tag">Scikit-learn</span>
+        <span class="tech-tag">NumPy</span>
+        <span class="tech-tag">Matplotlib</span>
+      </div>
+    </div>
+
+    <div class="about-card">
+      <h2>👨‍💻 Author</h2>
+      <div class="author-box">
+        <div class="author-avatar">T</div>
+        <div class="author-info">
+          <h3>Tanim</h3>
+          <p>B.Sc. in Computer Science & Engineering</p>
+          <p>Daffodil International University</p>
+          <a href="https://github.com/tanim1251" target="_blank" class="btn-primary" style="display:inline-block; margin-top:1rem; padding:0.5rem 1.5rem; font-size:0.9rem">GitHub Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-icon">🌿</span>
+        <span class="brand-name">BeanGuard <span class="brand-ai">AI</span></span>
+      </div>
+      <p>Final Year Defense Project · CSE · Daffodil International University</p>
+    </div>
+    <div class="footer-bottom">
+      <p>Built with EfficientNetB5 · TensorFlow/Keras · Flask · Grad-CAM XAI</p>
+      <p><a href="https://github.com/tanim1251/Final-Year-Defense-Program" target="_blank">⭐ Star on GitHub</a></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

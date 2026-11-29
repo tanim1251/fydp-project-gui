@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BeanGuard AI — Bean Leaf Disease Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ─── NAVBAR ─────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-container">
+    <div class="nav-brand">
+      <span class="brand-icon">🌿</span>
+      <span class="brand-name">BeanGuard <span class="brand-ai">AI</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#detect" class="nav-link">Detect</a>
+      <a href="#diseases" class="nav-link">Diseases</a>
+      <a href="#how-it-works" class="nav-link">How It Works</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="https://github.com/tanim1251/Final-Year-Defense-Program" target="_blank" class="nav-btn">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── HERO ───────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      FYDP · Daffodil International University · CSE
+    </div>
+    <h1 class="hero-title">
+      Detect Bean Leaf Diseases<br/>
+      <span class="gradient-text">Powered by XAI</span>
+    </h1>
+    <p class="hero-desc">
+      Upload a bean leaf image and get an instant AI-powered diagnosis with <strong>Grad-CAM visual explanations</strong>.
+      Trained on 8 disease classes with <strong>98.13% accuracy</strong> using EfficientNetB5.
+    </p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-val">98.13%</span><span class="stat-label">Accuracy</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-val">8</span><span class="stat-label">Disease Classes</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-val">XAI</span><span class="stat-label">Explainable AI</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-val">0.988</span><span class="stat-label">ROC-AUC</span></div>
+    </div>
+    <div class="hero-actions">
+      <a href="#detect" class="btn-primary">🔍 Detect Disease Now</a>
+      <a href="#how-it-works" class="btn-secondary">How It Works</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-card floating">
+      <div class="card-header">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="card-title">AI Analysis</span>
+      </div>
+      <div class="card-body">
+        <div class="fake-img-box">🌿</div>
+        <div class="fake-bars">
+          <div class="fake-bar-row">
+            <span>Healthy</span>
+            <div class="fake-bar"><div class="fake-fill green-fill" style="width:92%"></div></div>
+            <span>92%</span>
+          </div>
+          <div class="fake-bar-row">
+            <span>Halo Blight</span>
+            <div class="fake-bar"><div class="fake-fill red-fill" style="width:5%"></div></div>
+            <span>5%</span>
+          </div>
+          <div class="fake-bar-row">
+            <span>Yellow Mosaic</span>
+            <div class="fake-bar"><div class="fake-fill yellow-fill" style="width:3%"></div></div>
+            <span>3%</span>
+          </div>
+        </div>
+        <div class="fake-result">✅ Good Leaves (Healthy)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DETECT SECTION ────────────────────────────────────── -->
+<section class="detect-section" id="detect">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">AI Detection</span>
+      <h2>Upload a Leaf Image</h2>
+      <p>Drag & drop or click to upload. Supports JPG, PNG, WEBP, BMP.</p>
+    </div>
+
+    <div class="detect-grid">
+      <!-- Upload Panel -->
+      <div class="upload-panel" id="uploadPanel">
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-icon">📷</div>
+          <h3>Drop your leaf image here</h3>
+          <p>or click to browse files</p>
+          <span class="drop-hint">JPG · PNG · WEBP · BMP · Max 16MB</span>
+          <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.bmp" hidden/>
+        </div>
+
+        <!-- Preview -->
+        <div class="preview-box" id="previewBox" style="display:none">
+          <img id="previewImg" src="" alt="Preview"/>
+          <div class="preview-actions">
+            <button class="btn-primary full-width" id="analyzeBtn">🔬 Analyze with AI</button>
+            <button class="btn-ghost full-width" id="clearBtn">✕ Clear Image</button>
+          </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-box" id="loadingBox" style="display:none">
+          <div class="spinner"></div>
+          <p class="loading-text">Analyzing with EfficientNetB5...</p>
+          <p class="loading-sub">Generating Grad-CAM heatmap...</p>
+        </div>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="result-panel" id="resultPanel">
+        <div class="result-placeholder" id="resultPlaceholder">
+          <div class="placeholder-icon">🧪</div>
+          <h3>Results will appear here</h3>
+          <p>Upload an image and click Analyze to get your diagnosis</p>
+        </div>
+
+        <div class="result-content" id="resultContent" style="display:none">
+          <!-- Main result -->
+          <div class="result-main" id="resultMain"></div>
+          <!-- Disease info -->
+          <div class="disease-info-card" id="diseaseInfoCard"></div>
+          <!-- Confidence bars -->
+          <div class="confidence-section" id="confidenceSection"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grad-CAM Section -->
+    <div class="gradcam-section" id="gradcamSection" style="display:none">
+      <div class="section-header" style="margin-bottom:1.5rem">
+        <span class="section-tag">Explainability</span>
+        <h2>Grad-CAM Visual Explanation</h2>
+        <p>See exactly <em>where</em> the AI is looking to make its prediction.</p>
+      </div>
+      <div class="gradcam-box">
+        <img id="gradcamImg" src="" alt="Grad-CAM Visualization" class="gradcam-img"/>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DISEASES ───────────────────────────────────────────── -->
+<section class="diseases-section" id="diseases">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Reference Guide</span>
+      <h2>8 Detectable Conditions</h2>
+      <p>The model classifies bean leaves into the following categories</p>
+    </div>
+    <div class="diseases-grid">
+      {% for name, info in class_info.items() %}
+      <div class="disease-card" style="--accent: {{ info.color }}">
+        <div class="disease-card-header">
+          <span class="disease-icon">{{ info.icon }}</span>
+          <div>
+            <h3>{{ name }}</h3>
+            <span class="disease-type" style="background:{{ info.color }}20; color:{{ info.color }}">{{ info.type }}</span>
+          </div>
+        </div>
+        <p class="disease-desc">{{ info.description }}</p>
+        <div class="disease-footer">
+          <span class="severity-badge" style="color:{{ info.color }}">⚠ {{ info.severity }} Risk</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ─── HOW IT WORKS ───────────────────────────────────────── -->
+<section class="how-section" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Pipeline</span>
+      <h2>How It Works</h2>
+      <p>Four-step AI pipeline from image upload to explainable diagnosis</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-icon">📤</div>
+        <h3>Upload Image</h3>
+        <p>Upload a photo of a bean leaf — from your phone, camera, or file storage.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-icon">⚙️</div>
+        <h3>Preprocessing</h3>
+        <p>Image is resized to 224×224, normalized using EfficientNet preprocessing pipeline.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-icon">🧠</div>
+        <h3>AI Inference</h3>
+        <p>EfficientNetB5 (98.13% accuracy) classifies the image into one of 8 disease categories.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-icon">🔥</div>
+        <h3>Grad-CAM XAI</h3>
+        <p>Gradient-weighted Class Activation Maps highlight the exact regions driving the prediction.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-icon">🌿</span>
+        <span class="brand-name">BeanGuard <span class="brand-ai">AI</span></span>
+      </div>
+      <p>Final Year Defense Project · CSE · Daffodil International University</p>
+    </div>
+    <div class="footer-bottom">
+      <p>Built with EfficientNetB5 · TensorFlow/Keras · Flask · Grad-CAM XAI</p>
+      <p><a href="https://github.com/tanim1251/Final-Year-Defense-Program" target="_blank">⭐ Star on GitHub</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
