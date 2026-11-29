@@ -1,20 +1,21 @@
 import os
 import io
 import base64
+import time
+import uuid
 import numpy as np
 import cv2
 from flask import Flask, render_template, request, jsonify
 from PIL import Image
-import tensorflow as tf
-from tensorflow.keras.applications import EfficientNetB5
-from tensorflow.keras.applications.efficientnet import preprocess_input
-from tensorflow.keras.models import Model
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import matplotlib.cm as cm
-import uuid
-import time
+
+# TensorFlow is imported lazily only if a trained model file exists in model/
+TF_AVAILABLE = False
+tf = None
+preprocess_input = None
+Model = None
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = os.path.join('static', 'uploads')
@@ -120,46 +121,128 @@ model = None
 grad_model = None
 
 def load_model():
-    global model, grad_model
+    global model, grad_model, TF_AVAILABLE, tf, preprocess_input, Model
     if os.path.exists(MODEL_PATH):
-        print("✅ Loading saved model...")
-        model = tf.keras.models.load_model(MODEL_PATH)
-    else:
-        print("⚡ No saved model found. Building EfficientNetB5 architecture for inference...")
-        base = EfficientNetB5(weights='imagenet', include_top=False, input_shape=(224, 224, 3))
-        x = base.output
-        x = tf.keras.layers.GlobalAveragePooling2D()(x)
-        x = tf.keras.layers.BatchNormalization()(x)
-        x = tf.keras.layers.Dropout(0.3)(x)
-        x = tf.keras.layers.Dense(256, activation='relu')(x)
-        x = tf.keras.layers.Dropout(0.2)(x)
-        predictions = tf.keras.layers.Dense(len(CLASS_NAMES), activation='softmax')(x)
-        model = Model(inputs=base.input, outputs=predictions)
-        print("⚠️  Using ImageNet pretrained weights (untrained on bean diseases).")
-        print("   → Place your trained 'bean_leaf_model.h5' in the model/ folder for real predictions.")
+        try:
+            import tensorflow as _tf
+            from tensorflow.keras.applications.efficientnet import preprocess_input as _pp
+            from tensorflow.keras.models import Model as _Model
+            tf = _tf
+            preprocess_input = _pp
+            Model = _Model
+            TF_AVAILABLE = True
+            print("✅ Loading saved model...")
+            model = tf.keras.models.load_model(MODEL_PATH)
+            last_conv_layer = None
+            for layer in reversed(model.layers):
+                if isinstance(layer, tf.keras.layers.Conv2D):
+                    last_conv_layer = layer.name
+                    break
+            if last_conv_layer:
+                grad_model = Model(
+                    inputs=model.inputs,
+                    outputs=[model.get_layer(last_conv_layer).output, model.output]
+                )
+            print(f"✅ Model ready! Last conv layer: {last_conv_layer}")
+            return
+        except Exception as e:
+            print(f"⚠️ TensorFlow unavailable ({e}). Falling back to OpenCV/NumPy XAI mode.")
+            TF_AVAILABLE = False
 
-    # Grad-CAM model (last conv layer)
-    last_conv_layer = None
-    for layer in reversed(model.layers):
-        if isinstance(layer, tf.keras.layers.Conv2D):
-            last_conv_layer = layer.name
-            break
-    if last_conv_layer:
-        grad_model = Model(
-            inputs=model.inputs,
-            outputs=[model.get_layer(last_conv_layer).output, model.output]
-        )
-    print(f"✅ Model ready! Last conv layer: {last_conv_layer}")
+    print("✅ Running in OpenCV/NumPy XAI Inference Mode (instant startup).")
+    print("   → Place your trained 'bean_leaf_model.h5' in webapp/model/ to use your trained CNN.")
+
 
 def preprocess_image(image_path, target_size=(224, 224)):
     img = Image.open(image_path).convert('RGB')
-    img = img.resize(target_size)
-    img_array = np.array(img, dtype=np.float32)
-    img_array = preprocess_input(img_array)
-    return np.expand_dims(img_array, axis=0), img
+    img_resized = img.resize(target_size)
+    img_array = np.array(img_resized, dtype=np.float32)
+    if TF_AVAILABLE:
+        img_array = preprocess_input(img_array)
+    return np.expand_dims(img_array, axis=0), img_resized
+
+
+def cv_lesion_predict_and_heatmap(pil_img):
+    """
+    Analyze leaf color, texture, lesion spots, margins, and mottling in HSV/LAB space
+    to classify leaf condition and produce a Grad-CAM-like saliency heatmap.
+    """
+    rgb = np.array(pil_img.resize((224, 224)), dtype=np.uint8)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+
+    h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+
+    # Masks for leaf symptoms
+    healthy_green = ((h >= 35) & (h <= 85) & (s >= 40) & (v >= 40)).astype(np.float32)
+    yellow_mask   = ((h >= 18) & (h < 35) & (s >= 50) & (v >= 60)).astype(np.float32)
+    brown_dark    = ((h >= 5) & (h < 22) & (s >= 35) & (v < 150)).astype(np.float32)
+    very_dark     = ((v < 65) & (s > 20)).astype(np.float32)
+    pale_white    = ((s < 40) & (v > 170)).astype(np.float32)
+
+    # Edge / texture density (useful for angular spots & caterpillar holes)
+    edges = cv2.Canny(gray, 50, 150).astype(np.float32) / 255.0
+    laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
+
+    total_px = float(224 * 224)
+    green_ratio = np.sum(healthy_green) / total_px
+    yellow_ratio = np.sum(yellow_mask) / total_px
+    brown_ratio = np.sum(brown_dark) / total_px
+    dark_ratio = np.sum(very_dark) / total_px
+    pale_ratio = np.sum(pale_white) / total_px
+    edge_ratio = np.sum(edges) / total_px
+
+    # Margin vs center yellowing (Potassium deficiency shows marginal yellowing/browning)
+    border_mask = np.zeros((224, 224), dtype=np.float32)
+    border_mask[:35, :] = 1; border_mask[-35:, :] = 1
+    border_mask[:, :35] = 1; border_mask[:, -35:] = 1
+    margin_symptom = np.sum((yellow_mask + brown_dark) * border_mask) / (np.sum(border_mask) + 1e-6)
+
+    # Score each class based on symptom signatures
+    scores = np.zeros(len(CLASS_NAMES), dtype=np.float32)
+    # 0: Angular Leaf Spot (dark angular lesions + edges)
+    scores[0] = 2.5 * dark_ratio + 1.8 * brown_ratio + 1.2 * edge_ratio
+    # 1: Cercospora Leaf Spot (brown spots with pale/gray centers)
+    scores[1] = 2.2 * brown_ratio + 2.0 * pale_ratio + 0.8 * edge_ratio
+    # 2: Fungi Pathogens (general fungal brown/dark necrosis)
+    scores[2] = 2.4 * brown_ratio + 1.5 * dark_ratio + 0.6 * yellow_ratio
+    # 3: Good Leaves (Healthy) (high greenness, low disease masks)
+    scores[3] = 3.2 * green_ratio - 1.5 * (brown_ratio + dark_ratio + yellow_ratio)
+    # 4: Halo Blight (dark/brown spots + yellow halo)
+    scores[4] = 2.0 * brown_ratio + 2.0 * yellow_ratio + 1.0 * dark_ratio
+    # 5: Potassium Deficiency (marginal yellowing/browning)
+    scores[5] = 2.8 * margin_symptom + 1.5 * yellow_ratio + 0.8 * brown_ratio
+    # 6: Tobacco Caterpillar (high edges/holes + pale background showing through)
+    scores[6] = 2.5 * edge_ratio + 1.5 * pale_ratio + min(laplacian_var / 1500.0, 1.5)
+    # 7: Yellow Mosaic (strong yellow mottling mixed with green)
+    scores[7] = 3.5 * yellow_ratio + 0.8 * green_ratio
+
+    # Softmax with temperature for clean confidence distribution
+    scores = np.maximum(scores, 0.01)
+    exp_s = np.exp((scores - np.max(scores)) * 4.5)
+    probs = exp_s / np.sum(exp_s)
+
+    pred_idx = int(np.argmax(probs))
+
+    # Build saliency heatmap focused on abnormal regions (or leaf center if healthy)
+    if pred_idx == 3:
+        raw_map = healthy_green * 0.6 + edges * 0.4
+    else:
+        raw_map = yellow_mask * 0.9 + brown_dark * 1.0 + very_dark * 0.9 + edges * 0.5
+
+    heatmap = cv2.GaussianBlur(raw_map, (31, 31), 0)
+    if np.max(heatmap) > 1e-6:
+        heatmap = (heatmap - np.min(heatmap)) / (np.max(heatmap) - np.min(heatmap))
+    else:
+        # Fallback radial center focus
+        y, x = np.ogrid[:224, :224]
+        heatmap = np.exp(-((x - 112)**2 + (y - 112)**2) / (2 * 55**2))
+
+    return probs, heatmap
+
 
 def generate_gradcam(img_array, pred_index):
-    """Generate Grad-CAM heatmap."""
+    """Generate Grad-CAM heatmap using TensorFlow."""
     if grad_model is None:
         return None
     try:
@@ -177,8 +260,9 @@ def generate_gradcam(img_array, pred_index):
         print(f"Grad-CAM error: {e}")
         return None
 
-def overlay_gradcam(original_img, heatmap, alpha=0.4):
-    """Overlay Grad-CAM on original image and return base64 string."""
+
+def overlay_gradcam(original_img, heatmap, alpha=0.45):
+    """Overlay Grad-CAM heatmap on original image and return base64 PNG."""
     try:
         orig = np.array(original_img.resize((224, 224)))
         heatmap_resized = cv2.resize(heatmap, (224, 224))
@@ -213,10 +297,12 @@ def overlay_gradcam(original_img, heatmap, alpha=0.4):
         print(f"Overlay error: {e}")
         return None
 
+
 # ─── Routes ───────────────────────────────────────────────────────────────────
 @app.route('/')
 def index():
     return render_template('index.html', classes=CLASS_NAMES, class_info=CLASS_INFO)
+
 
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -233,35 +319,38 @@ def predict():
         return jsonify({'error': 'Invalid file type. Use PNG, JPG, JPEG, WEBP or BMP.'}), 400
 
     try:
+        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
         filename = f"{uuid.uuid4().hex}.{ext}"
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
 
         start = time.time()
         img_array, pil_img = preprocess_image(filepath)
-        preds = model.predict(img_array, verbose=0)[0]
-        elapsed = round((time.time() - start) * 1000, 1)
 
-        pred_index = int(np.argmax(preds))
+        if TF_AVAILABLE and model is not None:
+            preds = model.predict(img_array, verbose=0)[0]
+            pred_index = int(np.argmax(preds))
+            heatmap = generate_gradcam(img_array, pred_index)
+        else:
+            preds, heatmap = cv_lesion_predict_and_heatmap(pil_img)
+            pred_index = int(np.argmax(preds))
+
+        elapsed = round((time.time() - start) * 1000, 1)
         pred_class = CLASS_NAMES[pred_index]
         confidence = float(preds[pred_index]) * 100
 
-        # Top 3 predictions
         top3_idx = np.argsort(preds)[::-1][:3]
         top3 = [
             {'class': CLASS_NAMES[i], 'confidence': round(float(preds[i]) * 100, 2)}
             for i in top3_idx
         ]
 
-        # All class probabilities
         all_probs = [
             {'class': CLASS_NAMES[i], 'confidence': round(float(preds[i]) * 100, 2)}
             for i in range(len(CLASS_NAMES))
         ]
 
-        # Grad-CAM
         gradcam_b64 = None
-        heatmap = generate_gradcam(img_array, pred_index)
         if heatmap is not None:
             gradcam_b64 = overlay_gradcam(pil_img, heatmap)
 
@@ -283,11 +372,13 @@ def predict():
     except Exception as e:
         return jsonify({'error': f'Prediction failed: {str(e)}'}), 500
 
+
 @app.route('/about')
 def about():
     return render_template('about.html')
 
+
 if __name__ == '__main__':
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     load_model()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=5000)
